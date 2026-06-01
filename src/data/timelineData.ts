@@ -4,73 +4,105 @@ export interface TimelineEvent {
   title: string;
   description: string;
   image?: string;
-  season: 'spring' | 'summer' | 'autumn' | 'winter';
 }
 
 export interface TimelineConfig {
-  textSize: number; // base text size in px, determines dot size
+  textSize: number;
 }
 
 export const defaultConfig: TimelineConfig = {
   textSize: 14,
 };
 
+// 当前日期为 2026-06-01，时间线范围：2026-06-01 ~ 2027-06-01
 export const timelineEvents: TimelineEvent[] = [
   {
     id: 1,
-    date: '2024-01-15',
-    title: '新春伊始',
-    description: '新一年的开始，万物复苏的序曲。',
-    season: 'winter',
+    date: '2026-06-15',
+    title: '初夏',
+    description: '夏意渐浓，阳光正好。',
   },
   {
     id: 2,
-    date: '2024-03-20',
-    title: '春分时节',
-    description: '昼夜平分，春暖花开，正是踏青好时节。',
-    season: 'spring',
+    date: '2026-07-20',
+    title: '盛夏',
+    description: '炎炎夏日，蝉鸣声声。炎炎夏日，蝉鸣声声。炎炎夏日，蝉鸣声声。炎炎夏日，蝉鸣声声。炎炎夏日，蝉鸣声声。炎炎夏日，蝉鸣声声。炎炎夏日，蝉鸣声声。炎炎夏日，蝉鸣声声。炎炎夏日，蝉鸣声声。炎炎夏日，蝉鸣声声。',
   },
   {
     id: 3,
-    date: '2024-05-05',
-    title: '立夏',
-    description: '夏季伊始，气温渐升，绿树成荫。',
-    season: 'spring',
+    date: '2026-08-10',
+    title: '夏末',
+    description: '暑气渐退，秋风将至。',
   },
   {
     id: 4,
-    date: '2024-06-21',
-    title: '夏至',
-    description: '白昼最长，阳光炽热，盛夏来临。',
-    season: 'summer',
+    date: '2026-09-22',
+    title: '秋分',
+    description: '秋色平分，丹桂飘香。',
   },
   {
     id: 5,
-    date: '2024-08-07',
-    title: '立秋',
-    description: '暑去凉来，秋高气爽，丰收在望。',
-    season: 'summer',
+    date: '2026-10-15',
+    title: '深秋',
+    description: '层林尽染，落叶缤纷。',
   },
   {
     id: 6,
-    date: '2024-09-22',
-    title: '秋分',
-    description: '秋色平分，丹桂飘香，层林尽染。',
-    season: 'autumn',
+    date: '2026-12-07',
+    title: '大雪',
+    description: '万物冬藏，雪落无声。',
   },
   {
     id: 7,
-    date: '2024-11-07',
-    title: '立冬',
-    description: '冬季伊始，寒风渐起，万物收藏。',
-    season: 'autumn',
+    date: '2027-02-10',
+    title: '早春',
+    description: '冰雪消融，春意萌动。',
   },
   {
     id: 8,
-    date: '2024-12-21',
-    title: '冬至',
-    description: '白昼最短，团圆时刻，静待春归。',
-    season: 'winter',
+    date: '2027-04-05',
+    title: '清明',
+    description: '春暖花开，万物清明。',
+  },
+];
+
+// 未来规划事件（2026-06 ~ 2027-06）
+export const futureEvents: TimelineEvent[] = [
+  {
+    id: 101,
+    date: '2026-07-01',
+    title: '学习新框架',
+    description: '掌握 Next.js 16 新特性和 React 19 新 API。',
+  },
+  {
+    id: 102,
+    date: '2026-08-15',
+    title: '个人项目上线',
+    description: '完成 CrossLine 时间线项目并部署上线。',
+  },
+  {
+    id: 103,
+    date: '2026-10-01',
+    title: '技术分享',
+    description: '准备一场关于前端动画技术栈的技术分享。',
+  },
+  {
+    id: 104,
+    date: '2026-12-25',
+    title: '年终总结',
+    description: '回顾一年的学习与成长，规划新年目标。',
+  },
+  {
+    id: 105,
+    date: '2027-03-01',
+    title: '春招准备',
+    description: '系统复习算法与系统设计，准备面试。',
+  },
+  {
+    id: 106,
+    date: '2027-05-01',
+    title: '开源贡献',
+    description: '向知名开源项目提交 PR，参与社区建设。',
   },
 ];
 
@@ -88,14 +120,27 @@ export const seasonLabels: Record<string, string> = {
   winter: '冬',
 };
 
-export function getMonthFromDate(date: string): number {
-  return new Date(date).getMonth();
-}
-
-export function getSeasonFromDate(date: string): string {
-  const month = getMonthFromDate(date);
+/** 获取季节（基于月份）：春 3-5月，夏 6-8月，秋 9-11月，冬 12-2月 */
+export function getSeasonFromDate(dateStr: string): string {
+  const month = new Date(dateStr).getMonth();
   if (month >= 2 && month <= 4) return 'spring';
   if (month >= 5 && month <= 7) return 'summer';
   if (month >= 8 && month <= 10) return 'autumn';
   return 'winter';
+}
+
+/** 将日期转为该年内的百分比位置 (0~100)，基于给定的起止日期范围 */
+export function getPositionInRange(dateStr: string, startDate: Date, endDate: Date): number {
+  const date = new Date(dateStr);
+  const total = endDate.getTime() - startDate.getTime();
+  const elapsed = date.getTime() - startDate.getTime();
+  return Math.max(0, Math.min(100, (elapsed / total) * 100));
+}
+
+/** 获取时间线起止日期（当前日期 ~ 一年后） */
+export function getTimelineRange() {
+  const now = new Date('2026-06-01');
+  const end = new Date(now);
+  end.setFullYear(end.getFullYear() + 1);
+  return { start: now, end };
 }

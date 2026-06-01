@@ -1,100 +1,46 @@
-'use client';
+"use client";
 
-import { motion } from 'motion/react';
-import { timelineEvents, seasonColors, seasonLabels } from '@/data/timelineData';
+import { motion } from "motion/react";
+import { seasonColors, seasonLabels } from "@/data/timelineData";
+
+const seasonOrder = [
+  { key: "summer", label: "夏" },
+  { key: "autumn", label: "秋" },
+  { key: "winter", label: "冬" },
+  { key: "spring", label: "春" },
+];
 
 export default function SeasonBar() {
-  // Calculate season segments based on event distribution
-  const totalEvents = timelineEvents.length;
-  const seasonOrder = ['spring', 'summer', 'autumn', 'winter'];
-
-  // Find the range of events for each season
-  const seasonRanges: { season: string; start: number; end: number }[] = [];
-  let currentSeason = '';
-  let rangeStart = 0;
-
-  timelineEvents.forEach((event, index) => {
-    if (event.season !== currentSeason) {
-      if (currentSeason !== '') {
-        seasonRanges.push({
-          season: currentSeason,
-          start: rangeStart,
-          end: index,
-        });
-      }
-      currentSeason = event.season;
-      rangeStart = index;
-    }
-  });
-  // Push the last season range
-  if (currentSeason !== '') {
-    seasonRanges.push({
-      season: currentSeason,
-      start: rangeStart,
-      end: totalEvents,
-    });
-  }
+  // 四季沿时间线均匀分布（12.5%, 37.5%, 62.5%, 87.5%）
+  const positions = [12.5, 37.5, 62.5, 87.5];
 
   return (
-    <div className="w-full mt-12">
-      <div className="relative flex items-center h-8">
-        {/* Season background bar */}
-        <div className="absolute inset-0 flex rounded-full overflow-hidden">
-          {seasonRanges.map((range, index) => {
-            const widthPercent = ((range.end - range.start) / totalEvents) * 100;
-            return (
-              <motion.div
-                key={`${range.season}-${index}`}
-                className="h-full flex items-center justify-center"
-                style={{
-                  width: `${widthPercent}%`,
-                  backgroundColor: `${seasonColors[range.season]}22`,
-                  borderRight: index < seasonRanges.length - 1 ? '1px solid #78787833' : 'none',
-                }}
-                initial={{ width: 0, opacity: 0 }}
-                animate={{ width: `${widthPercent}%`, opacity: 1 }}
-                transition={{ delay: 0.3 + index * 0.1, duration: 0.5 }}
-              >
-                <motion.span
-                  className="text-sm font-medium"
-                  style={{
-                    color: seasonColors[range.season],
-                    fontSize: 13,
-                  }}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.5 + index * 0.1 }}
-                >
-                  {seasonLabels[range.season]}
-                </motion.span>
-              </motion.div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Season labels below */}
-      <div className="relative flex mt-2 px-2">
-        {seasonRanges.map((range, index) => {
-          const centerPercent = ((range.start + range.end) / 2 / totalEvents) * 100;
-          return (
-            <motion.div
-              key={`label-${index}`}
-              className="absolute"
-              style={{ left: `${centerPercent}%`, transform: 'translateX(-50%)' }}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.6 + index * 0.1 }}
+    <div className="w-full">
+      <div className="relative w-full h-6">
+        {seasonOrder.map((s, index) => (
+          <motion.div
+            key={s.key}
+            className="absolute flex flex-col items-center"
+            style={{
+              left: `${positions[index]}%`,
+              transform: "translateX(-50%)",
+            }}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5 + index * 0.1 }}
+          >
+            {/* <div
+              className="w-1.5 h-1.5 rounded-full mb-0.5"
+              style={{ backgroundColor: seasonColors[s.key] }}
+            /> */}
+            <span
+              className="text-[13px] font-medium leading-none"
+            //   style={{ color: seasonColors[s.key] }}
             >
-              <span
-                className="text-xs font-medium"
-                style={{ color: seasonColors[range.season] }}
-              >
-                {range.season === 'spring' ? '春季' : range.season === 'summer' ? '夏季' : range.season === 'autumn' ? '秋季' : '冬季'}
-              </span>
-            </motion.div>
-          );
-        })}
+              {s.label}
+            </span>
+          </motion.div>
+        ))}
       </div>
     </div>
   );

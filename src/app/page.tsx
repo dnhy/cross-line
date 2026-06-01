@@ -1,7 +1,9 @@
+import Timeline from '@/components/Timeline';
+
 export default function Home() {
   return (
     <main>
-      <div>Hello world!</div>
+      <Timeline />
     </main>
   );
 }
