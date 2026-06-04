@@ -1,0 +1,16 @@
+{
+  "buildCommand": "cd web && npm run build",
+  "outputDirectory": "web/.next",
+  "installCommand": "npm install --prefix web && npm install --prefix api",
+  "functions": {
+    "api/src/index.ts": {
+      "runtime": "@vercel/node@3",
+      "maxDuration": 10
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/src/index.ts" },
+    { "handle": "filesystem" },
+    { "source": "/(.*)", "destination": "/web/$1" }
+  ]
+}
