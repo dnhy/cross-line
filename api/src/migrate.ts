@@ -21,7 +21,7 @@ async function migrate() {
       id          SERIAL PRIMARY KEY,
       date        VARCHAR(10)  NOT NULL,
       title       VARCHAR(255) NOT NULL,
-      description TEXT         NOT NULL,
+      description TEXT,
       image       TEXT,
       type        VARCHAR(20)  NOT NULL DEFAULT 'past' CHECK (type IN ('past', 'future')),
       created_at  TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
@@ -29,6 +29,14 @@ async function migrate() {
     )
   `;
   console.log('✅ 表 timeline_events 已就绪');
+
+  // 迁移: 将已有 description 列改为可空（幂等操作）
+  try {
+    await sql`ALTER TABLE timeline_events ALTER COLUMN description DROP NOT NULL`;
+    console.log('✅ 列 description 已改为可空');
+  } catch {
+    console.log('⏭️  列 description 已经是可空，无需修改');
+  }
 
   // 创建更新时间的触发器函数
   await sql`

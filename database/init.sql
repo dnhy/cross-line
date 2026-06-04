@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS timeline_events (
   id          SERIAL PRIMARY KEY,
   date        VARCHAR(10)  NOT NULL,
   title       VARCHAR(255) NOT NULL,
-  description TEXT         NOT NULL,
+  description TEXT,
   image       TEXT,
   type        VARCHAR(20)  NOT NULL DEFAULT 'past' CHECK (type IN ('past', 'future')),
   created_at  TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,

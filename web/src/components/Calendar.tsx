@@ -127,7 +127,7 @@ export default function Calendar({
                     ? "text-[#d4d4d8]"
                     : "text-[#3f3f46]",
                   isSelected
-                    ? "bg-[#e4e4e7] text-[#18181b] font-semibold"
+                    ? "bg-[#e4e4e7] text-black font-semibold"
                     : today
                       ? "bg-[#27272a]/50"
                       : "hover:bg-[#27272a]",
@@ -139,7 +139,7 @@ export default function Calendar({
                 {hasEvent && (
                   <span
                     className={`absolute bottom-1.5 w-1 h-1 rounded-full ${
-                      isSelected ? "bg-[#18181b]" : "bg-red-500"
+                      isSelected ? "bg-black" : "bg-red-500"
                     }`}
                   />
                 )}

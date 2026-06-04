@@ -9,7 +9,7 @@ export interface TimelineEvent {
   id: number;
   date: string;
   title: string;
-  description: string;
+  description?: string;
   image?: string;
   type: "past" | "future";
   created_at?: string;

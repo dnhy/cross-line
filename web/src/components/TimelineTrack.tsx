@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import {
   computePosition,
   autoUpdate,
@@ -9,7 +9,6 @@ import {
   flip,
   shift,
 } from "@floating-ui/dom";
-import TimelineItem from "./TimelineItem";
 import SeasonBar from "./SeasonBar";
 import {
   TimelineEvent,
@@ -33,17 +32,15 @@ interface TimelineTrackProps {
   showSeason?: boolean;
 }
 
-// ─── Mobile event dot with Floating UI tooltip ───────────────
+// ─── Mobile event dot with Floating UI tooltip + carousel ───
 function MobileEventDot({
-  event,
+  events,
   position,
-  dotSize,
   isActive,
   onToggle,
 }: {
-  event: TimelineEvent;
+  events: TimelineEvent[];
   position: number;
-  dotSize: number;
   isActive: boolean;
   onToggle: () => void;
 }) {
@@ -54,6 +51,34 @@ function MobileEventDot({
     left: -999,
     top: -999,
   });
+  const [carouselIndex, setCarouselIndex] = useState(0);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastManualRef = useRef(0);
+
+  // Auto-rotate carousel when active (respect 10s cooldown after manual click)
+  useEffect(() => {
+    if (!isActive || events.length <= 1) return;
+
+    const tick = () => {
+      if (Date.now() - lastManualRef.current >= 10000) {
+        setCarouselIndex((prev) => (prev + 1) % events.length);
+      }
+    };
+    intervalRef.current = setInterval(tick, 2500);
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    };
+  }, [isActive, events.length]);
+
+  const handleDotClick = () => {
+    if (!isActive) {
+      setCarouselIndex(0);
+    }
+    onToggle();
+  };
 
   useEffect(() => {
     const refEl = referenceRef.current;
@@ -70,7 +95,9 @@ function MobileEventDot({
     });
 
     return cleanup;
-  }, [isActive]);
+  }, []); // always compute position, even when inactive
+
+  const dotSize = 10;
 
   return (
     <div
@@ -80,7 +107,7 @@ function MobileEventDot({
       {/* Dot */}
       <div
         ref={referenceRef}
-        className="rounded-full cursor-pointer z-10 relative"
+        className="rounded-full cursor-pointer z-10 relative flex items-center justify-center"
         style={{
           width: dotSize,
           height: dotSize,
@@ -89,7 +116,7 @@ function MobileEventDot({
           transform: isActive ? "scale(1.5)" : "scale(1)",
           transition: "transform 0.2s, background-color 0.2s",
         }}
-        onClick={onToggle}
+        onClick={handleDotClick}
       />
 
       {/* Tooltip */}
@@ -97,49 +124,293 @@ function MobileEventDot({
         ref={floatingRef}
         style={{
           ...posStyle,
-          visibility: isActive ? "visible" : "hidden",
+          opacity: isActive ? 1 : 0,
           pointerEvents: "none",
+          transition: "opacity 0.12s ease",
         }}
-        className="z-30 whitespace-nowrap"
+        className="z-30"
       >
-        <AnimatePresence>
-          {isActive && (
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 6 }}
-              transition={{ duration: 0.12 }}
-              className="backdrop-blur-xl bg-[#1c1c1e]/60 rounded-lg px-3 py-1.5 border border-[#78787815] shadow-lg"
-            >
-            <span
-              className="text-xs font-medium leading-tight"
-              style={{ color: "#d4d4d8" }}
-            >
-              {event.title}
-            </span>
-              {event.description && (
-                <>
-                <span
-                  className="text-[10px] mx-1"
-                  style={{ color: "#52525b" }}
+        <div
+          className="rounded-lg border border-[#78787815] shadow-lg overflow-hidden"
+          style={{
+            backgroundColor: "#2C2C2E",
+            border: "1px solid #787878",
+            color: "#E0E0E0",
+          }}
+        >
+          {/* Sliding track */}
+          <motion.div
+            animate={{ x: -carouselIndex * 100 + "%" }}
+            transition={{ duration: 0.25, ease: "easeInOut" }}
+            className="flex"
+          >
+            {events.map((ev) => (
+              <div
+                key={ev.id}
+                className="flex-shrink-0 w-full px-3 py-2"
+                style={{ minWidth: "100%" }}
+              >
+                <div
+                  className="whitespace-nowrap text-xs font-medium leading-tight"
+                  style={{ color: "#d4d4d8" }}
                 >
-                  ·
-                </span>
+                  {ev.title}
+                </div>
+                {ev.description && (
+                  <div
+                    className="whitespace-nowrap text-[10px] leading-tight mt-0.5"
+                    style={{ color: "#a1a1aa" }}
+                  >
+                    {ev.description.length > 24
+                      ? ev.description.slice(0, 24) + "…"
+                      : ev.description}
+                  </div>
+                )}
+              </div>
+            ))}
+          </motion.div>
+          {/* Carousel dots — clickable for manual switch */}
+          {events.length > 1 && (
+            <div className="flex items-center justify-center gap-[3px] pb-2">
+              {events.map((_, i) => (
                 <span
-                  className="text-[10px] leading-tight"
-                  style={{ color: "#a1a1aa" }}
-                >
-                    {event.description.length > 20
-                      ? event.description.slice(0, 20) + "…"
-                      : event.description}
-                </span>
-                </>
-              )}
-            </motion.div>
+                  key={i}
+                  className="rounded-full transition-all duration-300 cursor-pointer"
+                  style={{
+                    width: i === carouselIndex ? 7 : 4,
+                    height: 4,
+                    backgroundColor:
+                      i === carouselIndex ? "#d4d4d8" : "#52525b",
+                  }}
+                  onClick={() => {
+                    lastManualRef.current = Date.now();
+                    setCarouselIndex(i);
+                  }}
+                />
+              ))}
+            </div>
           )}
-        </AnimatePresence>
+        </div>
       </div>
     </div>
+  );
+}
+
+function DesktopEventNode({
+  events,
+  position,
+  index,
+  config,
+}: {
+  events: TimelineEvent[];
+  position: number;
+  index: number;
+  config: TimelineConfig;
+}) {
+  const [isHovered, setIsHovered] = useState(false);
+  const referenceRef = useRef<HTMLDivElement>(null);
+  const floatingRef = useRef<HTMLDivElement>(null);
+  const [posStyle, setPosStyle] = useState<React.CSSProperties>({
+    position: "absolute",
+    left: -999,
+    top: -999,
+  });
+  const [carouselIndex, setCarouselIndex] = useState(0);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastManualRef = useRef(0);
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleMouseEnter = () => {
+    if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
+    setCarouselIndex(0);
+    setIsHovered(true);
+  };
+
+  const handleMouseLeave = () => {
+    hoverTimerRef.current = setTimeout(() => {
+      if (events.length === 1) setIsHovered(false);
+    }, 120);
+  };
+
+  // Auto-rotate carousel when hovered (respect 10s cooldown after manual click)
+  useEffect(() => {
+    if (!isHovered || events.length <= 1) return;
+
+    const tick = () => {
+      if (Date.now() - lastManualRef.current >= 10000) {
+        setCarouselIndex((prev) => (prev + 1) % events.length);
+      }
+    };
+    intervalRef.current = setInterval(tick, 2500);
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    };
+  }, [isHovered, events.length]);
+
+  // Click outside to close the tooltip (only for multi-event nodes)
+  useEffect(() => {
+    if (!isHovered || events.length <= 1) return;
+
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        referenceRef.current &&
+        !referenceRef.current.contains(target) &&
+        floatingRef.current &&
+        !floatingRef.current.contains(target)
+      ) {
+        setIsHovered(false);
+      }
+    };
+    const timer = setTimeout(() => {
+      document.addEventListener("click", handleClickOutside);
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("click", handleClickOutside);
+    };
+  }, [isHovered, events.length]);
+
+  useEffect(() => {
+    const refEl = referenceRef.current;
+    const floatEl = floatingRef.current;
+    if (!refEl || !floatEl) return;
+
+    const cleanup = autoUpdate(refEl, floatEl, () => {
+      computePosition(refEl, floatEl, {
+        placement: "top",
+        middleware: [offset(16), flip(), shift({ padding: 12 })],
+      }).then(({ x, y }) => {
+        setPosStyle({ position: "absolute", left: x, top: y });
+      });
+    });
+
+    return cleanup;
+  }, [isHovered]);
+
+  const dotSize = Math.max(
+    8,
+    Math.min(12, (events[0]?.description?.length ?? 6) * 0.8),
+  );
+
+  return (
+    <motion.div
+      className="absolute top-1/2 -translate-y-1/2"
+      style={{ left: `${position}%` }}
+      initial={{ opacity: 0, y: 30 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.3 + index * 0.1, duration: 0.5 }}
+    >
+      {/* Dot */}
+      <div
+        ref={referenceRef}
+        className="relative cursor-pointer rounded-full flex items-center justify-center"
+        style={{
+          width: dotSize,
+          height: dotSize,
+          backgroundColor: isHovered ? "#a0a0a0" : "#787878",
+          marginLeft: -dotSize / 2,
+          transform: isHovered ? "scale(1.5)" : "scale(1)",
+          transition: "transform 0.2s, background-color 0.2s",
+        }}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+      />
+
+      {/* Tooltip */}
+      <div
+        ref={floatingRef}
+        style={{
+          ...posStyle,
+          opacity: isHovered ? 1 : 0,
+          pointerEvents: isHovered ? "auto" : "none",
+          transition: "opacity 0.12s ease",
+        }}
+        className="z-20"
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+      >
+        <div
+          className="rounded-lg shadow-xl min-w-[200px] overflow-hidden"
+          style={{
+            backgroundColor: "#2c2c2e",
+            border: "1px solid #787878",
+            color: "#e0e0e0",
+          }}
+        >
+            {/* Sliding track */}
+            <motion.div
+              animate={{ x: -carouselIndex * 100 + "%" }}
+              transition={{ duration: 0.25, ease: "easeInOut" }}
+              className="flex"
+            >
+              {events.map((ev) => (
+                <div
+                  key={ev.id}
+                  className="flex-shrink-0 p-4"
+                  style={{ minWidth: "100%" }}
+                >
+                  {ev.image && (
+                    <div
+                      className="mb-2 rounded overflow-hidden flex items-center justify-center"
+                      style={{
+                        width: 168,
+                        height: 100,
+                        backgroundColor: "#3c3c3e",
+                      }}
+                    >
+                      <img
+                        src={ev.image}
+                        alt={ev.title}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+                  <h3
+                    className="font-semibold mb-1"
+                    style={{ fontSize: config.textSize + 2, color: "#787878" }}
+                  >
+                    {ev.title}
+                  </h3>
+                  <p
+                    className="mb-1"
+                    style={{ fontSize: config.textSize - 2, color: "#aaa" }}
+                  >
+                    {ev.description}
+                  </p>
+                  <p className="text-xs" style={{ color: "#666" }}>
+                    {ev.date}
+                  </p>
+                </div>
+              ))}
+            </motion.div>
+            {/* Carousel dots — clickable for manual switch */}
+            {events.length > 1 && (
+              <div className="flex items-center justify-center gap-[3px] pb-3">
+                {events.map((_, i) => (
+                  <span
+                    key={i}
+                    className="rounded-full transition-all duration-300 cursor-pointer"
+                    style={{
+                      width: i === carouselIndex ? 7 : 4,
+                      height: 4,
+                      backgroundColor:
+                        i === carouselIndex ? "#d4d4d8" : "#52525b",
+                    }}
+                    onClick={() => {
+                      lastManualRef.current = Date.now();
+                      setCarouselIndex(i);
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+      </div>
+    </motion.div>
   );
 }
 
@@ -155,7 +426,9 @@ export default function TimelineTrack({
   showSeason = true,
 }: TimelineTrackProps) {
   // Track which mobile event dot is tapped to show popup
-  const [activeMobileEventId, setActiveMobileEventId] = useState<number | null>(null);
+  const [activeMobileEventId, setActiveMobileEventId] = useState<number | null>(
+    null,
+  );
 
   // Group events by season for mobile layout
   const seasonGroups = seasonOrder.map((season) => ({
@@ -231,15 +504,27 @@ export default function TimelineTrack({
 
         {/* Timeline Items */}
         <div className="relative w-full h-full">
-          {events.map((event, index) => {
-            const position = getPositionInRange(event.date, start, end);
+          {Array.from(
+            events
+              .reduce((map, ev) => {
+                const existing = map.get(ev.date);
+                if (existing) {
+                  existing.push(ev);
+                } else {
+                  map.set(ev.date, [ev]);
+                }
+                return map;
+              }, new Map<string, TimelineEvent[]>())
+              .entries(),
+          ).map(([date, dateEvents], index) => {
+            const position = getPositionInRange(date, start, end);
             return (
-              <TimelineItem
-                key={event.id}
-                event={event}
-                config={config}
+              <DesktopEventNode
+                key={date}
+                events={dateEvents}
                 position={position}
                 index={index}
+                config={config}
               />
             );
           })}
@@ -285,23 +570,32 @@ export default function TimelineTrack({
                     className="absolute top-1/2 left-0 right-0 h-px rounded-full"
                     style={{ backgroundColor: "#78787844" }}
                   />
-                  {group.events.map((event) => {
-                    const pos = getPositionInRange(event.date, start, end);
-                    const dotSize = Math.min(
-                      10,
-                      event.description.length * 0.6,
-                    );
-                    const isActive = activeMobileEventId === event.id;
+                  {Array.from(
+                    group.events
+                      .reduce((map, ev) => {
+                        const existing = map.get(ev.date);
+                        if (existing) {
+                          existing.push(ev);
+                        } else {
+                          map.set(ev.date, [ev]);
+                        }
+                        return map;
+                      }, new Map<string, TimelineEvent[]>())
+                      .entries(),
+                  ).map(([date, dateEvents]) => {
+                    const pos = getPositionInRange(date, start, end);
+                    const isActive =
+                      activeMobileEventId !== null &&
+                      dateEvents.some((e) => e.id === activeMobileEventId);
                     return (
                       <MobileEventDot
-                        key={event.id}
-                        event={event}
+                        key={date}
+                        events={dateEvents}
                         position={pos}
-                        dotSize={dotSize}
                         isActive={isActive}
                         onToggle={() =>
                           setActiveMobileEventId(
-                            isActive ? null : event.id,
+                            isActive ? null : dateEvents[0].id,
                           )
                         }
                       />

@@ -108,7 +108,12 @@ export default function AdminPage() {
   };
 
   const handleNew = () => {
-    setForm(emptyForm);
+    const today = new Date();
+    const todayStr = today.toISOString().slice(0, 10);
+    const useDate = filterDate || "";
+    const autoType =
+      useDate && useDate <= todayStr ? "past" as const : "future" as const;
+    setForm({ ...emptyForm, date: useDate, type: autoType });
     setEditingId(null);
     setShowForm(true);
   };
@@ -224,14 +229,13 @@ export default function AdminPage() {
 
                   <div>
                     <label className="block text-sm font-medium mb-2 text-[#a1a1aa]">
-                      详细描述 <span className="text-red-400">*</span>
+                      详细描述
                     </label>
                     <textarea
                       value={form.description}
                       onChange={(e) => setForm({ ...form, description: e.target.value })}
-                      required
                       rows={4}
-                      placeholder="叙述该时间节点发生的具体内容..."
+                      placeholder="叙述该时间节点发生的具体内容（选填）..."
                       className="w-full px-4 py-2.5 bg-[#141416] border border-[#2d2d34] rounded-lg text-base text-white placeholder-[#52525b] focus:border-[#71717a] focus:ring-1 focus:ring-[#71717a] outline-none transition-all resize-none"
                     />
                   </div>

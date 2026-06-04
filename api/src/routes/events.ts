@@ -71,13 +71,13 @@ eventsRouter.post('/', async (req: Request, res: Response) => {
   try {
     const { date, title, description, image, type } = req.body;
 
-    if (!date || !title || !description) {
-      return res.status(400).json({ error: 'date、title 和 description 为必填项' });
+    if (!date || !title) {
+      return res.status(400).json({ error: 'date 和 title 为必填项' });
     }
 
     const result = await sql`
       INSERT INTO timeline_events (date, title, description, image, type)
-      VALUES (${date}, ${title}, ${description}, ${image || null}, ${type || 'past'})
+      VALUES (${date}, ${title}, ${description || null}, ${image || null}, ${type || 'past'})
       RETURNING *
     `;
     res.status(201).json((result as TimelineEvent[])[0]);
