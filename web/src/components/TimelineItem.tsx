@@ -1,8 +1,15 @@
 "use client";
 
 import { motion, AnimatePresence } from "motion/react";
+import {
+  computePosition,
+  autoUpdate,
+  offset,
+  flip,
+  shift,
+} from "@floating-ui/dom";
 import { TimelineEvent, TimelineConfig } from "@/data/timelineData";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 
 interface TimelineItemProps {
   event: TimelineEvent;
@@ -18,6 +25,31 @@ export default function TimelineItem({
   index,
 }: TimelineItemProps) {
   const [isHovered, setIsHovered] = useState(false);
+  const referenceRef = useRef<HTMLDivElement>(null);
+  const floatingRef = useRef<HTMLDivElement>(null);
+  const [posStyle, setPosStyle] = useState<React.CSSProperties>({
+    position: "absolute",
+    left: -999,
+    top: -999,
+  });
+
+  useEffect(() => {
+    const refEl = referenceRef.current;
+    const floatEl = floatingRef.current;
+    if (!refEl || !floatEl) return;
+
+    const cleanup = autoUpdate(refEl, floatEl, () => {
+      computePosition(refEl, floatEl, {
+        placement: "top",
+        middleware: [offset(16), flip(), shift({ padding: 12 })],
+      }).then(({ x, y }) => {
+        setPosStyle({ position: "absolute", left: x, top: y });
+      });
+    });
+
+    return cleanup;
+  }, [isHovered]);
+
   const dotSize = Math.min(12, event.description.length * 0.8); // Dot size scales with text size, max 16px
 
   return (
@@ -30,6 +62,7 @@ export default function TimelineItem({
     >
       {/* Dot */}
       <motion.div
+        ref={referenceRef}
         className="relative cursor-pointer rounded-full"
         style={{
           width: dotSize,
@@ -46,21 +79,23 @@ export default function TimelineItem({
       />
 
       {/* Hover Tooltip */}
-      <AnimatePresence>
-        {isHovered && (
-          <motion.div
-            className="absolute z-20"
-            style={{
-              bottom: "100%",
-              left: "-100px",
-              transform: "translateX(-50%)",
-              marginBottom: 16,
-            }}
-            initial={{ opacity: 0, y: 10, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.9 }}
-            transition={{ type: "spring", stiffness: 400, damping: 25 }}
-          >
+      <div
+        ref={floatingRef}
+        style={{
+          ...posStyle,
+          visibility: isHovered ? "visible" : "hidden",
+          pointerEvents: "none",
+        }}
+        className="z-20"
+      >
+        <AnimatePresence>
+          {isHovered && (
+            <motion.div
+              initial={{ opacity: 0, y: 10, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.9 }}
+              transition={{ type: "spring", stiffness: 400, damping: 25 }}
+            >
             <div
               className="rounded-lg p-4 shadow-xl min-w-[200px]"
               style={{
@@ -108,21 +143,10 @@ export default function TimelineItem({
                 {event.date}
               </p>
             </div>
-
-            {/* Tooltip Arrow */}
-            <div
-              className="absolute left-1/2 w-3 h-3 rotate-45"
-              style={{
-                backgroundColor: "#2c2c2e",
-                borderRight: "1px solid #787878",
-                borderBottom: "1px solid #787878",
-                bottom: -6,
-                marginLeft: -6,
-              }}
-            />
           </motion.div>
         )}
       </AnimatePresence>
+      </div>{/* end floating wrapper */}
     </motion.div>
   );
 }

@@ -4,20 +4,29 @@ import { useState, useEffect } from "react";
 import { motion } from "motion/react";
 import TimelineTrack from "./TimelineTrack";
 import { fetchPastEvents, fetchFutureEvents, type TimelineEvent } from "@/lib/api";
+import { getCache, setCache } from "@/lib/cache";
 import { defaultConfig, getTimelineRange } from "@/data/timelineData";
 
 export default function Timeline() {
   const config = defaultConfig;
   const { start, end } = getTimelineRange();
-  const [pastEvents, setPastEvents] = useState<TimelineEvent[]>([]);
-  const [futureEvents, setFutureEvents] = useState<TimelineEvent[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const [pastEvents, setPastEvents] = useState<TimelineEvent[]>(
+    () => getCache<TimelineEvent[]>("pastEvents") ?? [],
+  );
+  const [futureEvents, setFutureEvents] = useState<TimelineEvent[]>(
+    () => getCache<TimelineEvent[]>("futureEvents") ?? [],
+  );
+  const [loaded, setLoaded] = useState(
+    () => !!getCache("pastEvents") && !!getCache("futureEvents"),
+  );
 
   useEffect(() => {
     Promise.all([fetchPastEvents(), fetchFutureEvents()])
       .then(([past, future]) => {
         setPastEvents(past);
         setFutureEvents(future);
+        setCache("pastEvents", past);
+        setCache("futureEvents", future);
       })
       .catch((err) => {
         console.error("Failed to load timeline events:", err);

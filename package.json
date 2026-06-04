@@ -1,0 +1,7 @@
+{
+  "name": "crossline",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --recursive --parallel run dev"
+  }
+}

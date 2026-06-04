@@ -9,7 +9,9 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@floating-ui/dom": "^1.7.6",
     "@neondatabase/serverless": "^1.1.0",
+    "date-fns": "^4.4.0",
     "motion": "^12.40.0",
     "next": "16.2.6",
     "react": "19.2.4",
