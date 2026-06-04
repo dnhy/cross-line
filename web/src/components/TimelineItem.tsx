@@ -50,7 +50,7 @@ export default function TimelineItem({
     return cleanup;
   }, [isHovered]);
 
-  const dotSize = Math.min(12, event.description.length * 0.8); // Dot size scales with text size, max 16px
+  const dotSize = Math.min(12, event.description?.length ?? 0 * 0.8); // Dot size scales with text size, max 16px
 
   return (
     <motion.div
@@ -96,57 +96,58 @@ export default function TimelineItem({
               exit={{ opacity: 0, y: 10, scale: 0.9 }}
               transition={{ type: "spring", stiffness: 400, damping: 25 }}
             >
-            <div
-              className="rounded-lg p-4 shadow-xl min-w-[200px]"
-              style={{
-                backgroundColor: "#2c2c2e",
-                border: "1px solid #787878",
-                color: "#e0e0e0",
-              }}
-            >
-              {/* Image placeholder if available */}
-              {event.image && (
-                <div
-                  className="mb-2 rounded overflow-hidden flex items-center justify-center"
-                  style={{
-                    width: 168,
-                    height: 100,
-                    backgroundColor: "#3c3c3e",
-                  }}
+              <div
+                className="rounded-lg p-4 shadow-xl min-w-[200px]"
+                style={{
+                  backgroundColor: "#2c2c2e",
+                  border: "1px solid #787878",
+                  color: "#e0e0e0",
+                }}
+              >
+                {/* Image placeholder if available */}
+                {event.image && (
+                  <div
+                    className="mb-2 rounded overflow-hidden flex items-center justify-center"
+                    style={{
+                      width: 168,
+                      height: 100,
+                      backgroundColor: "#3c3c3e",
+                    }}
+                  >
+                    <img
+                      src={event.image}
+                      alt={event.title}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+
+                {/* Title */}
+                <h3
+                  className="font-semibold mb-1"
+                  style={{ fontSize: config.textSize + 2, color: "#787878" }}
                 >
-                  <img
-                    src={event.image}
-                    alt={event.title}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              )}
+                  {event.title}
+                </h3>
 
-              {/* Title */}
-              <h3
-                className="font-semibold mb-1"
-                style={{ fontSize: config.textSize + 2, color: "#787878" }}
-              >
-                {event.title}
-              </h3>
+                {/* Description */}
+                <p
+                  className="mb-1"
+                  style={{ fontSize: config.textSize - 2, color: "#aaa" }}
+                >
+                  {event.description}
+                </p>
 
-              {/* Description */}
-              <p
-                className="mb-1"
-                style={{ fontSize: config.textSize - 2, color: "#aaa" }}
-              >
-                {event.description}
-              </p>
-
-              {/* Date */}
-              <p className="text-xs" style={{ color: "#666" }}>
-                {event.date}
-              </p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      </div>{/* end floating wrapper */}
+                {/* Date */}
+                <p className="text-xs" style={{ color: "#666" }}>
+                  {event.date}
+                </p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+      {/* end floating wrapper */}
     </motion.div>
   );
 }

@@ -12,7 +12,7 @@ interface TimelineEvent {
   updated_at: string;
 }
 
-export const eventsRouter = Router();
+export const eventsRouter: any = Router();
 
 // GET /api/events — 获取所有事件
 eventsRouter.get('/', async (_req: Request, res: Response) => {
