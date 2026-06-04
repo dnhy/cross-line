@@ -10,7 +10,6 @@
   },
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/src/index.ts" },
-    { "handle": "filesystem" },
     { "source": "/(.*)", "destination": "/web/$1" }
   ]
 }
