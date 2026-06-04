@@ -1,0 +1,9 @@
+{
+  "installCommand": "npm install --prefix web && npm install --prefix api",
+  "buildCommand": "cd web && npm run build",
+  "outputDirectory": "web/.next",
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/src/index.ts" },
+    { "source": "/(.*)", "destination": "/web/$1" }
+  ]
+}
